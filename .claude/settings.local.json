@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(README.md)",
+      "Bash(git reset:*)",
+      "Bash(.gitignore)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

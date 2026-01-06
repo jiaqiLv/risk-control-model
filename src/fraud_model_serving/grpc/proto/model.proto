@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package fraud.model.v1;
+
+service ModelServing {
+  rpc Predict(PredictRequest) returns (PredictResponse);
+  rpc BatchPredict(BatchPredictRequest) returns (BatchPredictResponse);
+}
+
+message PredictRequest {
+  string request_id = 1;
+  int64 event_time_ms = 2;
+  string model_version = 3;
+  string feature_version = 4;
+
+  Subject subject = 5;
+  Subgraph subgraph = 6;
+  repeated Feature features = 7;
+
+  bool need_explain = 8;
+  int32 timeout_ms = 9;
+
+  message Subject {
+    string subject_type = 1;
+    string subject_id = 2;
+  }
+}
+
+message Subgraph {
+  repeated Node nodes = 1;
+  repeated Edge edges = 2;
+  int32 hop = 3;
+  int32 neighbor_limit = 4;
+  int64 snapshot_time_ms = 5;
+}
+
+message Node {
+  string node_id = 1;
+  string node_type = 2;
+}
+
+message Edge {
+  string src = 1;
+  string dst = 2;
+  string edge_type = 3;
+  int64 event_time_ms = 4;
+  float weight = 5;
+}
+
+message Feature {
+  string name = 1;
+  string value = 2;
+  string dtype = 3;
+}
+
+message PredictResponse {
+  string request_id = 1;
+  float score = 2;
+  float threshold = 3;
+  Decision decision = 4;
+  string model_version = 5;
+  string feature_version = 6;
+  Explain explain = 7;
+  int32 model_latency_ms = 8;
+
+  enum Decision {
+    ALLOW = 0;
+    REVIEW = 1;
+    REJECT = 2;
+  }
+}
+
+message Explain {
+  repeated TopFeature top_features = 1;
+  repeated SuspiciousNeighbor suspicious_neighbors = 2;
+}
+
+message TopFeature {
+  string name = 1;
+  string value = 2;
+  float contribution = 3;
+}
+
+message SuspiciousNeighbor {
+  string node_id = 1;
+  string edge_type = 2;
+  float weight = 3;
+}
+
+message BatchPredictRequest {
+  repeated PredictRequest requests = 1;
+}
+
+message BatchPredictResponse {
+  repeated PredictResponse responses = 1;
+}

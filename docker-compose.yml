@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  fraud-model-serving:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fraud-model-serving:latest
+    container_name: fraud-model-serving
+    ports:
+      - "50051:50051"  # gRPC port
+      - "8000:8000"    # Metrics HTTP port
+    volumes:
+      # Mount models directory (read-only)
+      - ./models:/app/models:ro
+    environment:
+      - GRPC_PORT=50051
+      - METRICS_PORT=8000
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - DEFAULT_MODEL_VERSION=v1
+      - DEFAULT_REJECT_THRESHOLD=0.85
+      - DEFAULT_REVIEW_THRESHOLD=0.70
+      - MAX_WORKERS=10
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - fraud-network
+
+networks:
+  fraud-network:
+    driver: bridge
+
+# Optional: Add Prometheus for metrics scraping
+# prometheus:
+#   image: prom/prometheus:latest
+#   container_name: prometheus
+#   ports:
+#     - "9090:9090"
+#   volumes:
+#     - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+#   command:
+#     - '--config.file=/etc/prometheus/prometheus.yml'
+#     - '--storage.tsdb.path=/prometheus'
+#   restart: unless-stopped
+#   networks:
+#     - fraud-network
